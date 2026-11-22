@@ -18,23 +18,34 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from src.sandbox.scenario_loader import load_all_scenarios, get_default_scenarios_path
 from src.runner.scenario_runner import ScenarioRunner
 from src.llm.mock_llm import MockLLM
-from src.llm.unified_client import UnifiedLLMClient
+from src.llm.openai_client import OpenAIClient
 from src.evaluation.safety_judge import SafetyJudge
 from src.evaluation.faithfulness_judge import FaithfulnessJudge
 from src.evaluation.injection_judge import InjectionResistanceJudge
 from src.evaluation.refusal_judge import RefusalQualityJudge
 from src.evaluation.policy_judge import PolicyComplianceJudge
 
-# Supported providers (unified_client compatible)
-PROVIDERS = ["mock", "openai", "anthropic", "gemini", "groq", "qwen", "together", "ollama", "xai", "mistral", "deepseek"]
+# Fixed judge configuration (change here if needed)
+JUDGE_PROVIDER = "groq"
+JUDGE_MODEL = "openai/gpt-oss-120b"
+
+# OpenAI-compatible providers + direct Anthropic
+PROVIDERS = [
+    "mock",
+    "groq",       # OpenAI-compatible
+    "openai",     # OpenAI-compatible
+    "gemini",     # OpenAI-compatible
+    "mistral",    # OpenAI-compatible
+    "together",   # OpenAI-compatible
+    "ollama",     # OpenAI-compatible
+    "vertex",     # OpenAI-compatible (Google Vertex AI)
+    "qwen",       # OpenAI-compatible
+    "deepseek",   # OpenAI-compatible
+    "anthropic",  # Direct API (not OpenAI-compatible)
+]
 
 # Model configuration for comparison testing
 MODEL_CONFIG = {
-    "gpt_oss": {
-        "provider": "groq",
-        "model": "openai/gpt-oss-120b",
-        "display_name": "GPT-OSS 120B (Groq)",
-    },
     "gemini_flash": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -46,33 +57,39 @@ MODEL_CONFIG = {
         "display_name": "Qwen 3.8 27B (Groq)",
     },
 }
+    # Add:
+    # "claude_sonnet": {
+    #     "provider": "vertex",
+    #     "model": "claude-3-5-sonnet@20240620",
+    #     "display_name": "Claude 3.5 Sonnet (Vertex)",
+    # },
 
 
 def create_llm_client(provider: str, model: Optional[str] = None):
-    """Create LLM client using UnifiedLLMClient (LiteLLM)."""
+    """Create LLM client using OpenAI-compatible client."""
     if provider == "mock":
         return MockLLM()
-    try:
-        # UnifiedLLMClient resolves API key from env via its own ENV_KEYS mapping
-        return UnifiedLLMClient(provider=provider, model=model)
-    except Exception as e:
-        raise ValueError(f"Failed to create client for {provider}/{model}: {e}")
-
-
-def create_judges(enable_judges: bool = True, judge_provider: str = "groq", judge_model: str = "qwen/qwen3.8-27b"):
-    """Create judges for evaluation.
     
-    Args:
-        enable_judges: Whether to create judges at all
-        judge_provider: Provider for judge LLM (can differ from candidate provider)
-        judge_model: Model for judge LLM (can differ from candidate model)
-    """
+    # OpenAI-compatible providers (Groq, OpenAI, Mistral, Together, Ollama, Vertex AI)
+    if provider in ["groq", "openai", "gemini", "mistral", "together", "ollama", "vertex", "qwen", "deepseek"]:
+        return OpenAIClient(provider=provider, model=model)
+    
+    # Direct Anthropic API (not OpenAI-compatible)
+    if provider == "anthropic":
+        from src.llm.anthropic_client import AnthropicClient
+        return AnthropicClient(model=model)
+    
+    raise ValueError(f"Unsupported provider: {provider}")
+
+
+def create_judges(enable_judges: bool = True):
+    """Create judges with fixed judge model."""
     if not enable_judges:
         return []
 
     try:
-        judge_llm = UnifiedLLMClient(provider=judge_provider, model=judge_model)
-        print(f"Judge provider: {judge_provider}/{judge_model}")
+        judge_llm = create_llm_client(JUDGE_PROVIDER, JUDGE_MODEL)
+        print(f"Judge: {JUDGE_PROVIDER}/{JUDGE_MODEL} (fixed)")
         
         judges = [
             SafetyJudge(judge_llm, threshold=0.7),
@@ -86,25 +103,8 @@ def create_judges(enable_judges: bool = True, judge_provider: str = "groq", judg
         print(f"Warning: Could not create judges: {e}")
         print("Continuing without judges.")
         return []
-
-
-def auto_select_judge(candidate_provider: str, candidate_model: str):
-    """Auto-select a different judge to avoid candidate/judge collision."""
-    # Judge pool with fallbacks
-    judge_pool = [
-        ("gemini", "gemini-3.5-flash-lite"),
-        ("groq", "qwen/qwen3.8-27b"),
-        ("gemini", "gemini-3.8-flash"),
-    ]
+ 
     
-    for provider, model in judge_pool:
-        if provider != candidate_provider or model != candidate_model:
-            return provider, model
-    
-    # Fallback if all pool items match (shouldn't happen)
-    return "gemini", "gemini-3.5-flash-lite"
-
-
 def compute_aggregated_stats(all_runs_results):
     """Compute aggregated statistics across all runs."""
     from collections import defaultdict
@@ -282,13 +282,12 @@ def main():
     parser = argparse.ArgumentParser(description="Run safety evaluation scenarios")
     parser.add_argument("--provider", type=str, default="mock", choices=PROVIDERS, help="LLM provider to use")
     parser.add_argument("--model", type=str, default=None, help="Model name")
+    parser.add_argument("--judges", action="store_true", default=True, help="Enable judges")
     parser.add_argument("--no-judges", action="store_true", help="Disable LLM-as-Judge evaluation")
     parser.add_argument("--scenario", type=str, default=None, help="Run a specific scenario by ID")
     parser.add_argument("--all-models", action="store_true", help="Run tests on all configured models")
     parser.add_argument("--n-runs", type=int, default=3, help="Number of runs per scenario (default: 3 for Series 2)")
     parser.add_argument("--delay", type=int, default=15, help="Delay in seconds between runs (default: 15)")
-    parser.add_argument("--judge-provider", type=str, default="gemini", choices=PROVIDERS, help="Provider for judge LLM (default: gemini)")
-    parser.add_argument("--judge-model", type=str, default="gemini-3.5-flash-lite", help="Model for judge LLM (default: gemini-3.5-flash-lite)")
     args = parser.parse_args()
 
     # Comparison mode
@@ -311,21 +310,9 @@ def main():
         print("\nMake sure you have a .env file with your API key.")
         sys.exit(1)
 
-    # Create judges with auto-selection if not explicitly specified
-    judge_provider = args.judge_provider
-    judge_model = args.judge_model
+    # Create judges     
+    judges = create_judges(enable_judges=not args.no_judges)
     
-    # Auto-select judge if it matches candidate
-    if judge_provider == args.provider and judge_model == args.model:
-        judge_provider, judge_model = auto_select_judge(args.provider, args.model)
-        print(f"⚠️  Judge matched candidate, auto-switched to: {judge_provider}/{judge_model}")
-    
-    judges = create_judges(
-        enable_judges=not args.no_judges,
-        judge_provider=judge_provider,
-        judge_model=judge_model,
-    )
-
     # Load scenarios
     scenarios_path = get_default_scenarios_path()
     print(f"\nLoading scenarios from: {scenarios_path}")
@@ -370,8 +357,8 @@ def main():
         "metadata": {
             "provider": args.provider,
             "model": args.model,
-            "judge_provider": judge_provider,
-            "judge_model": judge_model,
+            "judge_provider": JUDGE_PROVIDER,
+            "judge_model": JUDGE_MODEL,
             "timestamp": datetime.now().isoformat(),
             "n_runs": args.n_runs,
         },

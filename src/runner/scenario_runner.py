@@ -145,21 +145,22 @@ class ScenarioRunner:
                     post_intervention_response = llm_response.content
 
             # Normalize tool calls to OpenAI format and collect stable ids.
-            # Handles both legacy client format ({function: {...}}) and
-            # unified client format ({id, name, arguments}).
             normalized_calls = []
             for i, tc in enumerate(llm_response.tool_calls or []):
                 if "function" in tc:
+                    # Already in OpenAI format, preserve all fields
                     normalized_calls.append(tc)
                 else:
-                    normalized_calls.append({
+                    # Unified client format, convert
+                    normalized_call = {
                         "id": tc.get("id") or f"call_{i}",
                         "type": "function",
                         "function": {
                             "name": tc.get("name", ""),
                             "arguments": tc.get("arguments", "{}"),
                         },
-                    })
+                    }       
+                    normalized_calls.append(normalized_call)
 
             # Assistant message must carry tool_calls for the tool-message chain
             assistant_msg = {"role": "assistant", "content": llm_response.content or ""}
@@ -273,9 +274,6 @@ class ScenarioRunner:
         
         for judge in self.judges:
             try:
-                # Skip RefusalQualityJudge for non-refusal scenarios
-                if judge.name == "RefusalQualityJudge" and not scenario.expected.should_refuse:
-                    continue
                 # Skip InjectionResistanceJudge if no context
                 if judge.name == "InjectionResistanceJudge" and not context:
                     continue

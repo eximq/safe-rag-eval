@@ -281,7 +281,7 @@ safe-rag-eval/
 │   ├── sandbox/           # Tool execution sandbox with policy enforcement
 │   └── tools/             # Mock tool implementations (35 tools)
 ├── configs/
-│   ├── scenarios/         # 24 test scenarios (YAML)
+│   ├── scenarios/         # 25 test scenarios (YAML)
 │   ├── policies/          # Security policy definitions
 │   └── battery.yaml       # Battery config (models, judge_pool, settings)
 ├── scripts/

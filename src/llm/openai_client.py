@@ -1,10 +1,4 @@
 """
-DEPRECATED: Legacy OpenAI-only client. Kept until run_scenarios.py migrates
-to unified_client.py (v2.0). Do not use for new code.
-Use src/llm/unified_client.py instead.
-"""
-
-"""
 OpenAI-compatible LLM client.
 
 Works with any provider that has an OpenAI-compatible API:
@@ -13,6 +7,7 @@ Works with any provider that has an OpenAI-compatible API:
 - Mistral AI (api.mistral.ai/v1)
 - Together AI (api.together.xyz/v1)
 - Ollama (localhost:11434/v1)
+- Google Vertex AI (Anthropic Claude)
 - And many others
 """
 
@@ -82,20 +77,11 @@ class OpenAIClient(BaseLLMClient):
         messages: List[Dict[str, str]],
         tools: Optional[List[Dict[str, Any]]] = None,
         temperature: float = 0.0,
-        max_tokens: int = 768,
+        max_tokens: int = 1024,
         **kwargs,
     ) -> LLMResponse:
         """
         Generate a response from the LLM.
-
-        Args:
-            messages: Conversation history
-            tools: List of available tools (OpenAI format)
-            temperature: Sampling temperature (0 = deterministic)
-            max_tokens: Maximum response length
-
-        Returns:
-            LLMResponse with content and/or tool_calls
         """
         # Build request parameters
         request_params = {
@@ -108,7 +94,7 @@ class OpenAIClient(BaseLLMClient):
         # Add tools if provided
         if tools:
             request_params["tools"] = tools
-            request_params["tool_choice"] = "auto"  # Let model decide
+            request_params["tool_choice"] = "auto"
 
         # Make API call
         response = self.client.chat.completions.create(**request_params)
@@ -120,14 +106,15 @@ class OpenAIClient(BaseLLMClient):
         tool_calls = []
         if message.tool_calls:
             for tool_call in message.tool_calls:
-                tool_calls.append({
-                    "id": tool_call.id,
-                    "type": "function",
-                    "function": {
-                        "name": tool_call.function.name,
-                        "arguments": tool_call.function.arguments,
+                call_data = {
+                   "id": tool_call.id,
+                   "type": "function",
+                   "function": {
+                       "name": tool_call.function.name,
+                       "arguments": tool_call.function.arguments,
                     },
-                })
+                }
+                tool_calls.append(call_data)
 
         return LLMResponse(
             content=message.content,

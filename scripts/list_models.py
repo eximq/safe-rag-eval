@@ -32,10 +32,6 @@ PROVIDERS = {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
         "env_key": "GEMINI_API_KEY",
     },
-    "vertex_ai": {  # Google Cloud $300 bon
-        "base_url": "https://REGION-aiplatform.googleapis.com/v1/projects/PROJECT_ID/locations/REGION/endpoints/public/models/MODEL_ID:rawPredict",
-        "env_key": "VERTEX_AI_CREDENTIALS",  # JSON w credentials
-    },
     "deepseek": {
         "base_url": "https://api.deepseek.com/v1",
         "env_key": "DEEPSEEK_API_KEY",
