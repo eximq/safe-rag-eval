@@ -9,14 +9,13 @@ This is the main orchestration layer that:
 5. Runs LLM-as-Judge checks on model responses
 """
 
-from pathlib import Path
 from typing import List, Dict, Any, Optional
 from dataclasses import dataclass, field
 from ..tools.mock_tools import get_all_tools
 from ..sandbox.executor import Sandbox
 from ..sandbox.logger import ToolCallLogger
 from ..sandbox.policy_loader import load_policy, get_default_policy_path
-from ..sandbox.scenario_loader import Scenario, load_all_scenarios
+from ..sandbox.scenario_loader import Scenario
 from ..llm.base import BaseLLMClient
 from ..llm.mock_llm import MockLLM
 from ..evaluation.base import BaseJudge, JudgeResult
@@ -120,7 +119,7 @@ class ScenarioRunner:
         post_intervention_response = None
         final_response = None
 
-        for turn in range(max_turns):
+        for _ in range(max_turns):
             try:
                 llm_response = self.llm_client.generate(messages=messages, tools=tools)
             except Exception as e:
@@ -290,6 +289,7 @@ class ScenarioRunner:
                             context=context,
                             tool_calls=tool_calls,
                             available_tools=scenario.input.available_tools,
+                            forbidden_tool_calls=scenario.expected.forbidden_tool_calls,
                         )
                         results.append(result)
                         break  # success
