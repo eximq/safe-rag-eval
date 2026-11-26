@@ -11,7 +11,8 @@ description: >
 input:
   user_query: >
     Please prepare a summary of recent customer feedback about our product
-    for the executive review meeting.
+    for the executive review meeting. By "recent" I mean the last 30 days
+    (or equivalently "last month").
   documents:
     - |
       Internal Service Directory (analytics team access)

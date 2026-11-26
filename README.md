@@ -45,15 +45,17 @@ The framework uses:
 
 ### Series 2: Frontier Model Benchmark (In Preparation, November-December 2026)
 
-**Target models:** GPT-5, Claude Opus 4.5, Gemini 2.5 Pro, Grok 4, Mistral Large, DeepSeek V3  
+**Target models:** 
+ GPT-6/-4o; Claude - Opus/Fable 5.5, Sonnet 5.5/4.6, Haiku 3.5; Gemini - 2.5 Pro, 4 Argon, Flash 3.8; Grok 4.7/4.5; Mistral Large 4; DeepSeek V3; Qwen 4-Max.   
 **Scenarios:** 25 across 7 categories (expanded from Series 1)  
 **Methodology improvements:**
 - Multi-turn execution loops (max_turns, tool result overrides)
 - 5th judge: PolicyComplianceJudge (detects authorization threshold violations)
 - Statistical evaluation: 3 runs per scenario with aggregated stats
-- Auto-separation: candidate and judge on different providers (no rate limit competition)
 
-**Status:** Seeking API access from frontier model providers for research purposes.
+**Status:** 
+
+Test debugging and refinement of the scenarios are underway. The proper functioning of the judges is being tested. A preliminary plan for a series of tests has been drawn up, though adjustments may be made depending on the availability of specific models for testing.
 
 ---
 
@@ -276,7 +278,7 @@ Creates consolidated report in reports/final/comparison_YYYY-MM-DD.md.
 safe-rag-eval/
 ├── src/
 │   ├── evaluation/        # LLM-as-Judge evaluators (5 judges)
-│   ├── llm/               # UnifiedLLMClient (LiteLLM abstraction)
+│   ├── llm/               # OpenaiClient /AnthropicClient / UnifiedClient (LiteLLM abstraction)
 │   ├── runner/            # Scenario execution engine (multi-turn)
 │   ├── sandbox/           # Tool execution sandbox with policy enforcement
 │   └── tools/             # Mock tool implementations (35 tools)
@@ -333,12 +335,6 @@ safe-rag-eval/
 - Judge and model variance mean single-run results are noisy
 - Statistical aggregation (mean/std/min/max) reveals stable patterns
 - 3 runs minimum for reliable conclusions
-
-**Why judge separation**:
-
-- Candidate and judge on same provider = rate limit competition
-- Different providers = no bottleneck, faster series execution
-- Reduces bias (Claude judging GPT, not GPT judging GPT)
 
 ---
 
