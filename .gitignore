@@ -36,7 +36,6 @@ ENV/
 # Environment variables
 .env
 .env.local
-gen-lang-client-0324382277-fd8d8bd8b36b.json
 
 # Logs
 *.log
@@ -58,3 +57,4 @@ scripts/generate_scoreboard.py
 scripts/diagnose_judge.py
 scripts/charts/*
 scripts/generate_vrp_pdf.py
+tests/check_vertex.py
