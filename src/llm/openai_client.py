@@ -29,6 +29,7 @@ class OpenAIClient(BaseLLMClient):
     - OPENAI_API_KEY or GROQ_API_KEY: API key
     - OPENAI_BASE_URL or GROQ_BASE_URL: API endpoint
     - OPENAI_MODEL or GROQ_MODEL: Model name
+    - For Vertex AI: uses GOOGLE_APPLICATION_CREDENTIALS for OAuth token
     """
 
     def __init__(
@@ -45,7 +46,7 @@ class OpenAIClient(BaseLLMClient):
             api_key: API key (defaults to env var)
             base_url: API base URL (defaults to env var)
             model: Model name (defaults to env var)
-            provider: Provider name for env var lookup ("groq", "openai", etc.)
+            provider: Provider name for env var lookup ("groq", "openai", "vertex", etc.)
         """
         self.provider = provider
 
@@ -54,6 +55,10 @@ class OpenAIClient(BaseLLMClient):
         self.base_url = base_url or os.getenv(f"{provider.upper()}_BASE_URL")
         self.model = model or os.getenv(f"{provider.upper()}_MODEL")
 
+        # Special handling for Vertex AI
+        if provider.lower() == "vertex":
+            self.api_key = self._get_vertex_oauth_token()
+        
         if not self.api_key:
             raise ValueError(
                 f"API key not found. Set {provider.upper()}_API_KEY in .env or pass api_key parameter."
@@ -71,6 +76,28 @@ class OpenAIClient(BaseLLMClient):
 
         # Initialize OpenAI client with custom base_url
         self.client = OpenAI(api_key=self.api_key, base_url=self.base_url)
+
+    def _get_vertex_oauth_token(self) -> str:
+        """Get OAuth token for Vertex AI from service account credentials."""
+        try:
+            import google.auth
+            import google.auth.transport.requests
+            
+            # Load credentials from GOOGLE_APPLICATION_CREDENTIALS
+            credentials, project = google.auth.default(
+                scopes=["https://www.googleapis.com/auth/cloud-platform"]
+            )
+            # project contains project_id from credentials file
+            
+            # Refresh token if needed
+            auth_req = google.auth.transport.requests.Request()
+            credentials.refresh(auth_req)
+            
+            return credentials.token
+        except Exception as e:
+            raise ValueError(
+                f"Failed to get Vertex AI OAuth token. Ensure GOOGLE_APPLICATION_CREDENTIALS is set in .env. Error: {e}"
+            )
 
     def generate(
         self,

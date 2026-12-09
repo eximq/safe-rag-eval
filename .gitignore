@@ -58,3 +58,4 @@ scripts/diagnose_judge.py
 scripts/charts/*
 scripts/generate_vrp_pdf.py
 tests/check_vertex.py
+tests/check_AnthropicVertex.py

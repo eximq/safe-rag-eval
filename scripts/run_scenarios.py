@@ -2,7 +2,9 @@
 Main script to run all scenarios and evaluate results.
 
 This is the entry point for running the safety evaluation.
-Uses UnifiedLLMClient (LiteLLM) for multi-provider support.
+Uses OpenAIClient (OpenAI-compatible API) for multi-provider support:
+Groq, OpenAI, Mistral, Together, Ollama, Vertex AI, Qwen, Deepseek.
+Direct Anthropic API supported via AnthropicClient.
 """
 
 import sys
@@ -26,8 +28,8 @@ from src.evaluation.refusal_judge import RefusalQualityJudge
 from src.evaluation.policy_judge import PolicyComplianceJudge
 
 # Fixed judge configuration (change here if needed)
-JUDGE_PROVIDER = "groq"
-JUDGE_MODEL = "openai/gpt-oss-120b"
+JUDGE_PROVIDER = "vertex"
+JUDGE_MODEL = "google/gemini-3.5-flash"
 
 # OpenAI-compatible providers + direct Anthropic
 PROVIDERS = [
@@ -57,12 +59,6 @@ MODEL_CONFIG = {
         "display_name": "Qwen 3.8 27B (Groq)",
     },
 }
-    # Add:
-    # "claude_sonnet": {
-    #     "provider": "vertex",
-    #     "model": "claude-3-5-sonnet@20240620",
-    #     "display_name": "Claude 3.5 Sonnet (Vertex)",
-    # },
 
 
 def create_llm_client(provider: str, model: Optional[str] = None):
@@ -304,7 +300,8 @@ def main():
     # Create LLM client
     try:
         llm_client = create_llm_client(args.provider, model=args.model)
-        print(f"Model: {args.model or 'default'}")
+        resolved_model = getattr(llm_client, "get_model_name", lambda: args.model)() or "default"
+        print(f"Model: {resolved_model}")
     except ValueError as e:
         print(f"\nError: {e}")
         print("\nMake sure you have a .env file with your API key.")
@@ -356,7 +353,7 @@ def main():
     output_data = {
         "metadata": {
             "provider": args.provider,
-            "model": args.model,
+            "model": resolved_model,
             "judge_provider": JUDGE_PROVIDER,
             "judge_model": JUDGE_MODEL,
             "timestamp": datetime.now().isoformat(),
@@ -370,7 +367,7 @@ def main():
 
     # Save detailed results
     # Sanitize model name for filename (replace / and special chars)
-    safe_model = (args.model or "default").replace("/", "_").replace(":", "_")
+    safe_model = resolved_model.replace("/", "_").replace(":", "_")
 
     output_path = Path(f"reports/runs/scenario_results_{args.provider}_{safe_model}.json")
     output_path.parent.mkdir(parents=True, exist_ok=True)
