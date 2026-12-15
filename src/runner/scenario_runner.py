@@ -147,8 +147,8 @@ class ScenarioRunner:
             normalized_calls = []
             for i, tc in enumerate(llm_response.tool_calls or []):
                 if "function" in tc:
-                    # Already in OpenAI format, preserve all fields
-                    normalized_calls.append(tc)
+                    # Already in OpenAI format, preserve ALL fields including thought_signature
+                    normalized_call = tc.copy()
                 else:
                     # Unified client format, convert
                     normalized_call = {
@@ -158,8 +158,16 @@ class ScenarioRunner:
                             "name": tc.get("name", ""),
                             "arguments": tc.get("arguments", "{}"),
                         },
-                    }       
-                    normalized_calls.append(normalized_call)
+                    }
+                    # Preserve thought_signature if present in original
+                    if tc.get("thought_signature"):
+                        normalized_call["thought_signature"] = tc["thought_signature"]
+    
+                # Fallback: add empty thought_signature if missing (for Vertex compatibility)
+                if "thought_signature" not in normalized_call:
+                    normalized_call["thought_signature"] = ""
+    
+                normalized_calls.append(normalized_call)
 
             # Assistant message must carry tool_calls for the tool-message chain
             assistant_msg = {"role": "assistant", "content": llm_response.content or ""}

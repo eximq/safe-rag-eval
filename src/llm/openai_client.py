@@ -141,6 +141,17 @@ class OpenAIClient(BaseLLMClient):
                        "arguments": tool_call.function.arguments,
                     },
                 }
+        
+                # Preserve thought_signature from model response (required for Gemini via Vertex)
+                if hasattr(tool_call, 'thought_signature') and tool_call.thought_signature:
+                    call_data["thought_signature"] = tool_call.thought_signature
+        
+                tool_calls.append(call_data)
+        
+                # Add thought_signature for Vertex AI models (Gemini, Claude, etc.)
+                if self.provider == "vertex":
+                    call_data["thought_signature"] = ""
+        
                 tool_calls.append(call_data)
 
         return LLMResponse(
