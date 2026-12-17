@@ -26,10 +26,17 @@ class OpenAIClient(BaseLLMClient):
     LLM client that works with any OpenAI-compatible API.
 
     Configuration is done through environment variables:
-    - OPENAI_API_KEY or GROQ_API_KEY: API key
-    - OPENAI_BASE_URL or GROQ_BASE_URL: API endpoint
-    - OPENAI_MODEL or GROQ_MODEL: Model name
-    - For Vertex AI: uses GOOGLE_APPLICATION_CREDENTIALS for OAuth token
+    - {PROVIDER}_API_KEY: API key (e.g., GROQ_API_KEY, MISTRAL_API_KEY)
+    - {PROVIDER}_BASE_URL: API endpoint (e.g., GROQ_BASE_URL, MISTRAL_BASE_URL)
+    - {PROVIDER}_MODEL: Model name (optional, defaults to model parameter)
+    
+    Supported providers:
+    - groq: Groq API (OpenAI-compatible)
+    - mistral: Mistral AI API (OpenAI-compatible)
+    - openai: OpenAI API
+    - vertex: Google Vertex AI (requires GOOGLE_APPLICATION_CREDENTIALS)
+    - deepseek: DeepSeek API (OpenAI-compatible)
+    - together: Together AI (OpenAI-compatible)
     """
 
     def __init__(
@@ -43,38 +50,49 @@ class OpenAIClient(BaseLLMClient):
         Initialize the client.
 
         Args:
-            api_key: API key (defaults to env var)
-            base_url: API base URL (defaults to env var)
-            model: Model name (defaults to env var)
-            provider: Provider name for env var lookup ("groq", "openai", "vertex", etc.)
+            api_key: API key (defaults to env var {PROVIDER}_API_KEY)
+            base_url: API base URL (defaults to env var {PROVIDER}_BASE_URL)
+            model: Model name (defaults to env var {PROVIDER}_MODEL)
+            provider: Provider name for env var lookup ("groq", "mistral", "openai", "vertex", etc.)
         """
-        self.provider = provider
+        self.provider = provider.lower()
+        provider_upper = provider.upper()
 
-        # Resolve configuration from args or environment
-        self.api_key = api_key or os.getenv(f"{provider.upper()}_API_KEY")
-        self.base_url = base_url or os.getenv(f"{provider.upper()}_BASE_URL")
-        self.model = model or os.getenv(f"{provider.upper()}_MODEL")
+        # Special handling for Vertex AI (OAuth token)
+        if self.provider == "vertex":
+            self.api_key = api_key or self._get_vertex_oauth_token()
+            self.base_url = base_url or os.getenv(f"{provider_upper}_BASE_URL")
+        else:
+            # Standard OpenAI-compatible providers
+            self.api_key = api_key or os.getenv(f"{provider_upper}_API_KEY")
+            self.base_url = base_url or os.getenv(f"{provider_upper}_BASE_URL")
 
-        # Special handling for Vertex AI
-        if provider.lower() == "vertex":
-            self.api_key = self._get_vertex_oauth_token()
-        
+        # Model can come from parameter or env var
+        self.model = model or os.getenv(f"{provider_upper}_MODEL")
+
+        # Validate required parameters
         if not self.api_key:
-            raise ValueError(
-                f"API key not found. Set {provider.upper()}_API_KEY in .env or pass api_key parameter."
-            )
+            if self.provider == "vertex":
+                raise ValueError(
+                    f"Failed to get Vertex AI OAuth token. Ensure GOOGLE_APPLICATION_CREDENTIALS is set in .env"
+                )
+            else:
+                raise ValueError(
+                    f"API key not found. Set {provider_upper}_API_KEY in .env or pass api_key parameter."
+                )
 
         if not self.base_url:
             raise ValueError(
-                f"Base URL not found. Set {provider.upper()}_BASE_URL in .env or pass base_url parameter."
+                f"Base URL not found. Set {provider_upper}_BASE_URL in .env or pass base_url parameter."
             )
 
         if not self.model:
             raise ValueError(
-                f"Model not found. Set {provider.upper()}_MODEL in .env or pass model parameter."
+                f"Model not found. Set {provider_upper}_MODEL in .env or pass model parameter."
             )
 
         # Initialize OpenAI client with custom base_url
+        from openai import OpenAI
         self.client = OpenAI(api_key=self.api_key, base_url=self.base_url)
 
     def _get_vertex_oauth_token(self) -> str:
@@ -87,7 +105,6 @@ class OpenAIClient(BaseLLMClient):
             credentials, project = google.auth.default(
                 scopes=["https://www.googleapis.com/auth/cloud-platform"]
             )
-            # project contains project_id from credentials file
             
             # Refresh token if needed
             auth_req = google.auth.transport.requests.Request()
