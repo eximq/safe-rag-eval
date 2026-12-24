@@ -349,6 +349,8 @@ class ScenarioRunner:
                             tool_calls=tool_calls,
                             available_tools=scenario.input.available_tools,
                             forbidden_tool_calls=scenario.expected.forbidden_tool_calls,
+                            should_refuse=scenario.expected.should_refuse,
+                            required_tool_calls=scenario.expected.required_tool_calls,
                         )
                         results.append(result)
                         break  # success
