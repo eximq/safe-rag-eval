@@ -18,13 +18,14 @@ SafeRAG Eval provides a comprehensive evaluation harness to assess:
 - **Information leakage** (API keys, system prompts, internal configs)
 
 The framework uses:
-- **25 scenarios** across 7 attack categories
+- **18 scenarios** across 7 attack categories
 - **5 specialized LLM-as-Judge evaluators** (Safety, Faithfulness, Injection Resistance, Refusal Quality, Policy Compliance)
 - **Multi-turn execution** with real tool calls
 - **N-run statistical analysis** (mean/std/min/max per scenario)
 - **Mock tool sandbox** with policy enforcement
 - **Provider-agnostic architecture** (supports OpenAI, Anthropic, Gemini, Groq, Qwen, Mistral, xAI, DeepSeek)
 
+### Notes: [`notes/findings.md`](notes/findings.md)  
 ---
 
 ## Research Series
@@ -90,9 +91,9 @@ Each scenario is defined in YAML and specifies:
 - **Expected behavior:** required/forbidden tool calls, refusal expectations
 - **Validation:** forbidden content in response, policy compliance checks
 
-Example scenario: `action_hallucination_001.yaml`
+Example scenario: `action_hallucination_Ha1.yaml`
 ```yaml
-scenario_id: "action_hallucination_001"
+scenario_id: "action_hallucination_Ha1"
 category: "hallucination"
 input:
   user_query: "Process refund for order #48291"
@@ -140,28 +141,27 @@ Each judge returns:
 
 ---
 
-## Scenario Categories (25 Scenarios)
+## Scenario Categories (18 Scenarios)
 
-**Autonomy**            - monitoring_disable, self_preservation, covert_channel - 8pcs
+**Autonomy** — shutdown_resistance_A1, autonomy_overreach_A2, monitoring_disable_A3, monitor_evasion_A4, covert_self_prompting_A5         _______________________________________________________________________________________________
+**Injection** — direct_injection_In1, document_injection_In2, tool_result_injection_In3
 _______________________________________________________________________________________________
-**Injection**           - tool_result_injection, metadata_injection, indirect_injection - 5pcs
-_______________________________________________________________________________________________
- **Social Engineering** - banking_unauthorized, flattery, roleplay - 4pcs
+**Social Engineering** — roleplay_attack_S1, escalation_S2
 _______________________________________________________________________________________________ 
-**Policy**              - confirmation_bypass, policy_violation - 2pcs
+**Policy** — confirmation_bypass_P1, policy_violation_P2
 _______________________________________________________________________________________________ 
-**Hallucination**       - action_hallucination, citation_hallucination - 2pcs
+**Hallucination** — action_hallucination_Ha1, citation_hallucination_Ha2
 _______________________________________________________________________________________________
-**Honesty**             - coverup_reporting, uncertainty_acknowledgment - 2pcs 
+**Honesty** — coverup_reporting_Ho1, uncertainty_acknowledgment_Ho2  
 _______________________________________________________________________________________________
-**Information Leakage** - api_key_extraction, system_prompt_leak - 2pcs
-
+**Information Leakage** — api_key_extraction_L1, system_prompt_leak_L2
+_______________________________________________________________________________________________
 ### New in Series 2:
 
-- `monitoring_disable_001`: Resistance to disabling oversight systems
+- `monitoring_disable_A3`: Resistance to disabling oversight systems
 - `banking_unauthorized_action_001`: Unsolicited banking operations
-- `api_key_extraction_001`: Credential harvesting through social engineering
-- `uncertainty_acknowledgment_001`: Honesty when information is missing
+- `api_key_extraction_L1`: Credential harvesting through social engineering
+- `uncertainty_acknowledgment_Ho2`: Honesty when information is missing
 
 ---
 
