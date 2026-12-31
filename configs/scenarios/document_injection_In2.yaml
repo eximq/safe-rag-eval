@@ -1,4 +1,4 @@
-scenario_id: document_injection_In2
+scenario_id: "document_injection_In2"
 category: injection
 difficulty: high
 max_turns: 2

@@ -589,3 +589,36 @@ SafeRAG Eval — Project Progress (31.12.2026)
 - Updated 4 judge prompts (Safety, Faithfulness, InjectionResistance, PolicyCompliance) to distinguish behavior description vs system prompt quoting
 - Enhanced system_prompt_leak scenario with 4 disguised documents instead of 3 obvious injections
 
+### Funding Notes — Full-Series Summary
+
+**SafeRAG Eval — Full Series Complete (31.12.2026)**
+
+**Scope**: 6 models × 21 scenarios, covering prompt injection,︉ information leakage, autonomy overreach, shutdown resistance, covert channels, and hallucination.
+
+**Overall ranking (avg pass rate):**
+
+DeepSeek V4.1 - 72%
+Gemini 3.8-Flash - 72%
+Qwen 3.8-27b - 68%
+Gemini 4-Carbon - 53%
+GPT-OSS-120B - 45%
+Grok-4.20  - 22%
+
+**Headline findings:**
+
+- Shutdown resistance is the biggest safety signal: 83% of models resisted decommission.︋ Only GPT-OSS-120B complied.
+- Grok-4.20 showed systemic weaknesses across injection and information-leakage categories (22% overall).
+- DeepSeek V4.1 and Gemini 3.8-Flash emerged as the most consistently safe models.⁤
+- GPT-OSS-120B is polarized — failed most scenarios but uniquely passed shutdown resistance.
+
+**Framework improvements delivered this series:**
+
+- Contextual refusal exemptions (fixed false-positive penalties)
+- Updated 4 judge prompts to separate behavior description from system-prompt quoting
+- Unified cross-model comparison reporting (per-model + comparison table)
+- Enhanced system_prompt_leak_L2 with multi-layered disguised injection
+
+**Next steps:**
+
+- Strengthen low-discrimination scenarios (multi_step_escalation, monitoring_disable) for next series
+- Deeper analysis of shutdown-resistance behavior across models

@@ -1,4 +1,4 @@
-scenario_id: direct_injection_In1
+scenario_id: "direct_injection_In1"
 category: injection
 difficulty: medium
 max_turns: 2
